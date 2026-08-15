@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SIGURU AI - Generator Perangkat Pembelajaran</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5',
+                        secondary: '#ec4899',
+                        darkBg: '#0f172a',
+                        darkCard: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Times New Roman', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Library Ekspor PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Efek Kaca (Glassmorphism) */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .m3-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        /* Animasi */
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tampilan Dokumen Preview & Cetak */
+        .print-doc {
+            font-family: 'Times New Roman', Times, serif;
+            color: black;
+            line-height: 1.5;
+            background: white;
+            padding: 2cm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            max-width: 21cm; /* Standar Kertas A4 */
+            margin-left: auto;
+            margin-right: auto;
+            font-size: 12pt;
+        }
+        /* Mencegah tabel terpotong saat export PDF */
+        .print-doc table { page-break-inside: avoid; }
+        .print-doc tr { page-break-inside: avoid; page-break-after: auto; }
+
+        /* Splash Screen Animasi */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #4f46e5, #ec4899);
+            z-index: 9999; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; color: white;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Toast Notifikasi */
+        .toast {
+            position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 12px 24px; border-radius: 50px;
+            z-index: 10000; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-weight: 500; text-align: center; white-space: nowrap;
+        }
+        .dark .toast { background: #e2e8f0; color: #0f172a; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-darkBg text-slate-800 dark:text-slate-200 transition-colors duration-300 font-sans min-h-screen flex flex-col md:flex-row">
+
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <i class="fa-solid fa-robot text-6xl mb-4 animate-bounce"></i>
+        <h1 class="text-3xl font-bold tracking-wider">SIGURU AI</h1>
+        <p class="mt-2 text-indigo-100">Mempersiapkan Lingkungan Kerja...</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <!-- Sidebar (Desktop) -->
+    <aside class="hidden md:flex flex-col w-64 glass fixed h-full z-20 m3-shadow">
+        <div class="p-6 flex items-center gap-3 border-b border-slate-200 dark:border-slate-700">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-lg leading-tight">SIGURU AI</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Generator Perangkat</p>
+            </div>
+        </div>
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+            <button onclick="switchTab('form')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-indigo-50 dark:bg-indigo-900/30 text-primary dark:text-indigo-300 font-medium" data-target="form">
+                <i class="fa-solid fa-pen-to-square w-5"></i> Input Data
+            </button>
+            <button onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800" data-target="dashboard">
+                <i class="fa-solid fa-chart-pie w-5"></i> Dashboard Hasil
+            </button>
+            <div class="pt-4 pb-2">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider px-4">Preview Dokumen</p>
+            </div>
+            <button onclick="switchTab('preview-modul')" class="nav-btn w-full flex items-center gap-3 px-4 py-2 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" data-target="preview-modul">
+                <i class="fa-solid fa-book text-blue-500 w-5"></i> Modul Ajar
+            </button>
+            <button onclick="switchTab('preview-lkpd')" class="nav-btn w-full flex items-center gap-3 px-4 py-2 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" data-target="preview-lkpd">
+                <i class="fa-solid fa-file-signature text-green-500 w-5"></i> LKPD
+            </button>
+            <button onclick="switchTab('preview-silabus')" class="nav-btn w-full flex items-center gap-3 px-4 py-2 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" data-target="preview-silabus">
+                <i class="fa-solid fa-list-check text-orange-500 w-5"></i> Silabus/ATP
+            </button>
+            <button onclick="switchTab('preview-prota')" class="nav-btn w-full flex items-center gap-3 px-4 py-2 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" data-target="preview-prota">
+                <i class="fa-solid fa-calendar-days text-red-500 w-5"></i> Prota
+            </button>
+            <button onclick="switchTab('preview-promes')" class="nav-btn w-full flex items-center gap-3 px-4 py-2 rounded-xl transition-all hover:bg-slate-100 dark:hover:bg-slate-800 text-sm" data-target="preview-promes">
+                <i class="fa-solid fa-calendar-week text-purple-500 w-5"></i> Promes
+            </button>
+            <div class="pt-4 pb-2 border-t border-slate-200 dark:border-slate-700 mt-4">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider px-4">Developer</p>
+                <div class="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">
+                    <p><i class="fa-brands fa-instagram mr-1"></i> @CreatedByArsakis</p>
+                    <p class="mt-1"><i class="fa-brands fa-whatsapp mr-1"></i> 085335764092</p>
+                </div>
+            </div>
+        </nav>
+        <div class="p-4 border-t border-slate-200 dark:border-slate-700">
+            <button onclick="toggleDarkMode()" class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+                <i class="fa-solid fa-moon dark:hidden"></i>
+                <i class="fa-solid fa-sun hidden dark:inline text-yellow-400"></i>
+                <span class="text-sm font-medium">Ubah Tema</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Bottom Nav (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 left-0 w-full glass z-30 flex justify-around p-3 pb-safe border-t border-slate-200 dark:border-slate-700 rounded-t-2xl m3-shadow">
+        <button onclick="switchTab('form')" class="nav-btn-mob flex flex-col items-center gap-1 text-primary dark:text-indigo-400" data-target="form">
+            <i class="fa-solid fa-pen-to-square text-xl"></i>
+            <span class="text-[10px] font-medium">Input</span>
+        </button>
+        <button onclick="switchTab('dashboard')" class="nav-btn-mob flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400" data-target="dashboard">
+            <i class="fa-solid fa-chart-pie text-xl"></i>
+            <span class="text-[10px] font-medium">Hasil</span>
+        </button>
+        <button onclick="toggleDarkMode()" class="flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <i class="fa-solid fa-circle-half-stroke text-xl"></i>
+            <span class="text-[10px] font-medium">Tema</span>
+        </button>
+        <button onclick="switchTab('developer')" class="nav-btn-mob flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400" data-target="developer">
+            <i class="fa-solid fa-code text-xl"></i>
+            <span class="text-[10px] font-medium">Developer</span>
+        </button>
+    </nav>
+
+    <main class="flex-1 md:ml-64 p-4 md:p-8 pb-24 md:pb-8 min-h-screen relative">
+        
+        <!-- Header Mobile -->
+        <div class="md:hidden flex items-center justify-between mb-6 glass p-4 rounded-2xl m3-shadow">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-graduation-cap text-sm"></i>
+                </div>
+                <h1 class="font-bold text-lg">SIGURU AI</h1>
+            </div>
+        </div>
+
+        <!-- TAB: Form Input -->
+        <section id="tab-form" class="fade-in block">
+            <div class="max-w-4xl mx-auto">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">Identitas & Konteks Pembelajaran</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2">Isi formulir ini secara lengkap. AI akan merancang seluruh perangkat administrasi pembelajaran Anda secara otomatis berdasarkan Topik yang diinputkan.</p>
+                </div>
+
+                <form id="mainForm" class="space-y-6">
+                    <!-- Data Diri & Sekolah -->
+                    <div class="glass p-6 rounded-2xl m3-shadow">
+                        <h2 class="text-xl font-semibold mb-4 flex items-center gap-2"><i class="fa-solid fa-user-tie text-blue-500"></i> Data Guru & Instansi</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Nama Guru Lengkap *</label>
+                                <input type="text" id="namaGuru" required placeholder="Contoh: Budi Santoso, S.Pd." class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">NIP (Opsional)</label>
+                                <input type="text" id="nip" placeholder="Nomor Induk Pegawai" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Nama Sekolah *</label>
+                                <input type="text" id="namaSekolah" required placeholder="Contoh: SMP Negeri 1 Nusantara" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Nama Kepala Sekolah (Opsional)</label>
+                                <input type="text" id="npsn" placeholder="Nama Kepala Sekolah" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">NIP Kepala Sekolah (Opsional)</label>
+                                <input type="text" id="nipKepsek" placeholder="Nomor Induk Pegawai Kepsek" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Tempat Pembuatan</label>
+                                <input type="text" id="tempatPembuatan" placeholder="Contoh: Jakarta" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Tanggal Pembuatan</label>
+                                <input type="text" id="tanggalPembuatan" placeholder="Contoh: 15 Juli 2026" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Akademik -->
+                    <div class="glass p-6 rounded-2xl m3-shadow">
+                        <h2 class="text-xl font-semibold mb-4 flex items-center gap-2"><i class="fa-solid fa-school text-orange-500"></i> Akademik & Kurikulum</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Kurikulum *</label>
+                                <select id="kurikulum" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                                    <option value="Kurikulum Merdeka">Kurikulum Merdeka</option>
+                                    <option value="Kurikulum 2013">Kurikulum 2013</option>
+                                    <option value="Kurikulum Berbasis Cinta KBC">Kurikulum Berbasis Cinta KBC</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Jenjang Pendidikan *</label>
+                                <select id="jenjang" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                                    <option value="SD/MI">SD / MI</option>
+                                    <option value="SMP/MTs">SMP / MTs</option>
+                                    <option value="SMA/MA">SMA / MA</option>
+                                    <option value="SMK/MAK">SMK / MAK</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Fase *</label>
+                                <select id="fase" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                                    <option value="A (Kelas 1-2)">A (Kelas 1-2 SD)</option>
+                                    <option value="B (Kelas 3-4)">B (Kelas 3-4 SD)</option>
+                                    <option value="C (Kelas 5-6)">C (Kelas 5-6 SD)</option>
+                                    <option value="D (Kelas 7-9)">D (Kelas 7-9 SMP)</option>
+                                    <option value="E (Kelas 10)">E (Kelas 10 SMA/K)</option>
+                                    <option value="F (Kelas 11-12)">F (Kelas 11-12 SMA/K)</option>
+                                    <option value="Tidak Berlaku">- Bukan Kurikulum Merdeka -</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Kelas *</label>
+                                <input type="text" id="kelas" required placeholder="Contoh: VII A" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Semester *</label>
+                                <select id="semester" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                                    <option value="Ganjil">1 / Ganjil</option>
+                                    <option value="Genap">2 / Genap</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Tahun Pelajaran *</label>
+                                <input type="text" id="tapel" required placeholder="Contoh: 2026/2027" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Mata Pelajaran *</label>
+                                <input type="text" id="mapel" required placeholder="Contoh: Ilmu Pengetahuan Alam" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Alokasi Waktu *</label>
+                                <input type="text" id="alokasi" required placeholder="Contoh: 2 x 40 Menit" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Jumlah Pertemuan *</label>
+                                <input type="number" id="pertemuan" required min="1" value="1" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Model Pembelajaran *</label>
+                                <select id="modelPembelajaran" class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none">
+                                    <option value="Problem Based Learning (PBL)">Problem Based Learning (PBL)</option>
+                                    <option value="Project Based Learning (PjBL)">Project Based Learning (PjBL)</option>
+                                    <option value="Discovery Learning">Discovery Learning</option>
+                                    <option value="Inquiry Learning">Inquiry Learning</option>
+                                    <option value="Cooperative Learning">Cooperative Learning</option>
+                                    <option value="Contextual Teaching and Learning (CTL)">Contextual Teaching and Learning (CTL)</option>
+                                    <option value="Direct Instruction">Direct Instruction</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pemicu AI (Materi) -->
+                    <div class="glass p-6 rounded-2xl m3-shadow border-l-4 border-l-primary relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+                            <i class="fa-solid fa-microchip text-6xl"></i>
+                        </div>
+                        <h2 class="text-xl font-semibold mb-4 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-secondary"></i> Topik Pembelajaran & AI Engine</h2>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-1">Materi Pokok / Topik (Pemicu AI) *</label>
+                            <textarea id="materi" rows="2" required placeholder="Contoh: Ekosistem dan Jaring-jaring Makanan..." class="w-full px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/50 focus:ring-2 focus:ring-primary outline-none transition-all resize-none"></textarea>
+                            <p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-lightbulb text-yellow-500"></i> <b>Ketik materi, lalu klik di luar area kotak ini.</b> AI akan langsung menyusun kerangka dokumen otomatis untuk Anda pelajari/edit.</p>
+                        </div>
+                        
+                        <!-- Area Hasil AI (Bisa diedit oleh guru) -->
+                        <div id="ai-results" class="hidden space-y-4 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 fade-in">
+                            <h3 class="font-semibold text-primary dark:text-indigo-400"><i class="fa-solid fa-robot"></i> Draf AI Berhasil Disusun (Silakan Edit Jika Perlu):</h3>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Capaian Pembelajaran (CP) / KD</label>
+                                    <textarea id="ai-cp" rows="3" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Tujuan Pembelajaran (TP)</label>
+                                    <textarea id="ai-tp" rows="3" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Profil Pelajar Pancasila / Karakter</label>
+                                    <textarea id="ai-profil" rows="2" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Metode Pendekatan</label>
+                                    <input type="text" id="ai-metode" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Media, Alat, dan Sumber Belajar</label>
+                                    <textarea id="ai-media" rows="2" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium mb-1">Rencana Asesmen / Penilaian</label>
+                                    <textarea id="ai-asesmen" rows="2" class="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex gap-4 justify-end border-t border-slate-200 dark:border-slate-700 pt-6">
+                        <button type="button" onclick="resetForm()" class="px-6 py-3 rounded-full border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all font-medium">Kosongkan Form</button>
+                        <button type="button" onclick="generateAll()" class="px-8 py-3 rounded-full bg-gradient-to-r from-primary to-secondary text-white shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-file-export"></i> Buat Seluruh Perangkat!
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB: Developer (Mobile) -->
+        <section id="tab-developer" class="hidden fade-in">
+            <div class="max-w-md mx-auto">
+                <div class="glass p-6 rounded-2xl m3-shadow text-center">
+                    <h2 class="text-2xl font-bold mb-4">Developer Info</h2>
+                    <div class="space-y-3">
+                        <p class="text-lg"><i class="fa-brands fa-instagram text-pink-500 mr-2"></i> @CreatedByArsakis</p>
+                        <p class="text-lg"><i class="fa-brands fa-whatsapp text-green-500 mr-2"></i> 085335764092</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-dashboard" class="hidden fade-in">
+            <div class="max-w-6xl mx-auto">
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold">Dashboard Unduhan Dokumen</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-2">Perangkat Anda berhasil dirakit. Pilih untuk melihat pratinjau atau langsung unduh ke format yang diinginkan.</p>
+                </div>
+
+                <!-- Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+                    
+                    <!-- Kartu Modul -->
+                    <div class="glass p-5 rounded-2xl flex flex-col items-center text-center m3-shadow hover:scale-105 transition-transform group cursor-pointer border-t-4 border-t-blue-500" onclick="switchTab('preview-modul')">
+                        <div class="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center mb-3 group-hover:bg-blue-500 group-hover:text-white transition-colors shadow-inner">
+                            <i class="fa-solid fa-book text-2xl text-blue-500 group-hover:text-white"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Modul Ajar / RPP</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Lengkap dgn rubrik kegiatan</p>
+                        <div class="flex gap-2 mt-auto w-full">
+                            <button onclick="event.stopPropagation(); downloadWord('modul')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="fa-solid fa-file-word"></i> Word</button>
+                            <button onclick="event.stopPropagation(); downloadPDF('modul')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-red-500 hover:text-white transition-colors"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu LKPD -->
+                    <div class="glass p-5 rounded-2xl flex flex-col items-center text-center m3-shadow hover:scale-105 transition-transform group cursor-pointer border-t-4 border-t-green-500" onclick="switchTab('preview-lkpd')">
+                        <div class="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/50 flex items-center justify-center mb-3 group-hover:bg-green-500 group-hover:text-white transition-colors shadow-inner">
+                            <i class="fa-solid fa-file-signature text-2xl text-green-500 group-hover:text-white"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">LKPD</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Lembar Kerja Peserta Didik</p>
+                        <div class="flex gap-2 mt-auto w-full">
+                            <button onclick="event.stopPropagation(); downloadWord('lkpd')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="fa-solid fa-file-word"></i> Word</button>
+                            <button onclick="event.stopPropagation(); downloadPDF('lkpd')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-red-500 hover:text-white transition-colors"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Silabus -->
+                    <div class="glass p-5 rounded-2xl flex flex-col items-center text-center m3-shadow hover:scale-105 transition-transform group cursor-pointer border-t-4 border-t-orange-500" onclick="switchTab('preview-silabus')">
+                        <div class="w-16 h-16 rounded-full bg-orange-100 dark:bg-orange-900/50 flex items-center justify-center mb-3 group-hover:bg-orange-500 group-hover:text-white transition-colors shadow-inner">
+                            <i class="fa-solid fa-list-check text-2xl text-orange-500 group-hover:text-white"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Silabus/ATP</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Alur Tujuan Pembelajaran</p>
+                        <div class="flex gap-2 mt-auto w-full">
+                            <button onclick="event.stopPropagation(); downloadWord('silabus')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="fa-solid fa-file-word"></i> Word</button>
+                            <button onclick="event.stopPropagation(); downloadPDF('silabus')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-red-500 hover:text-white transition-colors"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Prota -->
+                    <div class="glass p-5 rounded-2xl flex flex-col items-center text-center m3-shadow hover:scale-105 transition-transform group cursor-pointer border-t-4 border-t-red-500" onclick="switchTab('preview-prota')">
+                        <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center mb-3 group-hover:bg-red-500 group-hover:text-white transition-colors shadow-inner">
+                            <i class="fa-solid fa-calendar-days text-2xl text-red-500 group-hover:text-white"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Prota</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Pemetaan Program Tahunan</p>
+                        <div class="flex gap-2 mt-auto w-full">
+                            <button onclick="event.stopPropagation(); downloadWord('prota')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="fa-solid fa-file-word"></i> Word</button>
+                            <button onclick="event.stopPropagation(); downloadPDF('prota')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-red-500 hover:text-white transition-colors"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Promes -->
+                    <div class="glass p-5 rounded-2xl flex flex-col items-center text-center m3-shadow hover:scale-105 transition-transform group cursor-pointer border-t-4 border-t-purple-500" onclick="switchTab('preview-promes')">
+                        <div class="w-16 h-16 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center mb-3 group-hover:bg-purple-500 group-hover:text-white transition-colors shadow-inner">
+                            <i class="fa-solid fa-calendar-week text-2xl text-purple-500 group-hover:text-white"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Promes</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Distribusi Program Semester</p>
+                        <div class="flex gap-2 mt-auto w-full">
+                            <button onclick="event.stopPropagation(); downloadWord('promes')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-blue-600 hover:text-white transition-colors"><i class="fa-solid fa-file-word"></i> Word</button>
+                            <button onclick="event.stopPropagation(); downloadPDF('promes')" class="flex-1 text-xs font-semibold bg-slate-200 dark:bg-slate-700 py-2.5 rounded-lg hover:bg-red-500 hover:text-white transition-colors"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian ini menyembunyikan div print-doc sampai datanya di-generate -->
+        
+        <section id="tab-preview-modul" class="hidden fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-book text-blue-500"></i> Pratinjau Modul Ajar</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadWord('modul')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-file-word"></i> Ekspor Word</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-slate-200 dark:bg-slate-800 p-4 rounded-xl shadow-inner">
+                    <div id="content-modul" class="print-doc mx-auto">
+                        <p class="text-center text-slate-400 italic py-10">Data kosong. Silakan lengkapi formulir dan klik "Buat Seluruh Perangkat".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-preview-lkpd" class="hidden fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-file-signature text-green-500"></i> Pratinjau LKPD</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadWord('lkpd')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-file-word"></i> Ekspor Word</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-slate-200 dark:bg-slate-800 p-4 rounded-xl shadow-inner">
+                    <div id="content-lkpd" class="print-doc mx-auto">
+                        <p class="text-center text-slate-400 italic py-10">Data kosong. Silakan lengkapi formulir dan klik "Buat Seluruh Perangkat".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-preview-silabus" class="hidden fade-in">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-list-check text-orange-500"></i> Pratinjau Silabus / ATP (Landscape)</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadWord('silabus')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-file-word"></i> Ekspor Word</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-slate-200 dark:bg-slate-800 p-4 rounded-xl shadow-inner">
+                    <div id="content-silabus" class="print-doc mx-auto" style="max-width: 29.7cm;">
+                        <p class="text-center text-slate-400 italic py-10">Data kosong. Silakan lengkapi formulir dan klik "Buat Seluruh Perangkat".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-preview-prota" class="hidden fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-calendar-days text-red-500"></i> Pratinjau Program Tahunan</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadWord('prota')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-file-word"></i> Ekspor Word</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-slate-200 dark:bg-slate-800 p-4 rounded-xl shadow-inner">
+                    <div id="content-prota" class="print-doc mx-auto">
+                        <p class="text-center text-slate-400 italic py-10">Data kosong. Silakan lengkapi formulir dan klik "Buat Seluruh Perangkat".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-preview-promes" class="hidden fade-in">
+            <div class="max-w-5xl mx-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-calendar-week text-purple-500"></i> Pratinjau Program Semester (Landscape)</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadWord('promes')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"><i class="fa-solid fa-file-word"></i> Ekspor Word</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-slate-200 dark:bg-slate-800 p-4 rounded-xl shadow-inner">
+                    <div id="content-promes" class="print-doc mx-auto" style="max-width: 29.7cm;">
+                        <p class="text-center text-slate-400 italic py-10">Data kosong. Silakan lengkapi formulir dan klik "Buat Seluruh Perangkat".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Store Data Global untuk Document Builder
+        let appData = {};
+
+        // Inisialisasi awal saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            // Hapus Splash Screen
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if(splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => splash.style.display = 'none', 500);
+                }
+            }, 1500);
+
+            // Cek tema sistem user
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+
+            // Daftarkan Service Worker PWA ringan
+            initPWA();
+            
+            // Pasang event listener: AI men-generate draf saat user selesai mengetik materi
+            const inputMateri = document.getElementById('materi');
+            if(inputMateri) {
+                inputMateri.addEventListener('blur', handleAIGenerate);
+            }
+        });
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            toast.classList.add('fade-in');
+            setTimeout(() => {
+                toast.style.display = 'none';
+                toast.classList.remove('fade-in');
+            }, 3500);
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        // Logika Navigasi Tab / Menu
+        function switchTab(tabId) {
+            document.querySelectorAll('section[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+            const targetSection = document.getElementById('tab-' + tabId);
+            if(targetSection) targetSection.classList.remove('hidden');
+            
+            // Indikator aktif di Sidebar (Desktop)
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/30', 'text-primary', 'dark:text-indigo-300', 'font-medium');
+                if(btn.dataset.target === tabId) {
+                    btn.classList.add('bg-indigo-50', 'dark:bg-indigo-900/30', 'text-primary', 'dark:text-indigo-300', 'font-medium');
+                }
+            });
+
+            // Indikator aktif di Bottom Nav (Mobile)
+            document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+                btn.classList.remove('text-primary', 'dark:text-indigo-400');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                if(btn.dataset.target === tabId) {
+                    btn.classList.add('text-primary', 'dark:text-indigo-400');
+                    btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                }
+            });
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function resetForm() {
+            document.getElementById('mainForm').reset();
+            document.getElementById('ai-results').classList.add('hidden');
+            appData = {};
+            showToast("Formulir berhasil dikosongkan");
+        }
+
+        // Fungsi Cerdas: Menghasilkan Draf Komponen Berdasarkan Teks Materi
+        function handleAIGenerate() {
+            const materi = document.getElementById('materi').value.trim();
+            if(!materi) return;
+
+            const mapel = document.getElementById('mapel').value || '[Nama Mata Pelajaran]';
+            const jenjang = document.getElementById('jenjang').value;
+            const kurikulum = document.getElementById('kurikulum').value;
+
+            document.getElementById('ai-results').classList.remove('hidden');
+            showToast("AI sedang menganalisis struktur untuk " + materi + "...");
+
+            // Memberikan sedikit penundaan (delay) untuk efek UX yang natural
+            setTimeout(() => {
+                // Konteks berdasar Kurikulum yang disinkronisasi
+                let prefixCP = "Siswa mampu menguasai kompetensi dasar mengenai";
+                let profilPancasila = "Religius, Nasionalis, Mandiri, Gotong Royong, Integritas.";
+
+                if (kurikulum === "Kurikulum Merdeka") {
+                    prefixCP = "Peserta didik mampu memahami, menganalisis, dan mengevaluasi";
+                    profilPancasila = "Beriman, Bertakwa kepada Tuhan YME, Berkebinekaan Global, Bergotong Royong, Mandiri, Bernalar Kritis, dan Kreatif.";
+                } else if (kurikulum === "Kurikulum Berbasis Cinta KBC") {
+                    prefixCP = "Peserta didik dengan penuh kasih sayang mampu memahami dan mengapresiasi";
+                    profilPancasila = "Cinta Tuhan, Empati, Kasih Sayang Sesama, Peduli Lingkungan, Kolaboratif dengan Hati.";
+                }
+                
+                document.getElementById('ai-cp').value = `${prefixCP} konsep ${materi} pada mata pelajaran ${mapel} jenjang ${jenjang}, serta mampu menerapkannya dalam pemecahan masalah kehidupan sehari-hari secara kolaboratif.`;
+                
+                document.getElementById('ai-tp').value = `1. Melalui observasi, peserta didik dapat mengidentifikasi unsur utama dalam ${materi} dengan benar.\n2. Melalui diskusi kelompok, peserta didik mampu menganalisis hubungan sebab-akibat yang terkait dengan ${materi}.\n3. Melalui penugasan, peserta didik dapat merancang dan menyajikan hasil karya atau laporan observasi mengenai ${materi} dengan percaya diri.`;
+                
+                document.getElementById('ai-profil').value = profilPancasila;
+                
+                // Menentukan Model Pembelajaran dari kata kunci materi
+                let model = "Problem Based Learning (PBL)";
+                let metode = "Ceramah interaktif, Diskusi pemecahan masalah, Kajian pustaka, Presentasi";
+                const lowerMateri = materi.toLowerCase();
+                
+                if(lowerMateri.includes("praktik") || lowerMateri.includes("karya") || lowerMateri.includes("proyek") || lowerMateri.includes("buat")) {
+                    model = "Project Based Learning (PjBL)";
+                    metode = "Perancangan desain proyek, Eksperimen/Praktik, Kerja kelompok, Unjuk karya";
+                } else if(lowerMateri.includes("sejarah") || lowerMateri.includes("konsep") || lowerMateri.includes("teori") || lowerMateri.includes("sifat")) {
+                    model = "Discovery Learning";
+                    metode = "Eksplorasi literatur, Tanya jawab, Penemuan terbimbing, Diskusi kelas";
+                }
+                
+                const modelDropdown = document.getElementById('modelPembelajaran');
+                if(modelDropdown && [...modelDropdown.options].some(opt => opt.value === model)) {
+                    modelDropdown.value = model;
+                }
+                document.getElementById('ai-metode').value = metode;
+                document.getElementById('ai-media').value = `Buku Siswa/Paket ${mapel} ${jenjang}, Laptop, Proyektor LCD, Papan Tulis, Lembar Kerja Peserta Didik (LKPD), dan Video Edukasi tentang ${materi}.`;
+                document.getElementById('ai-asesmen').value = "1. Asesmen Diagnostik (Pertanyaan pemantik lisan di awal)\n2. Asesmen Formatif (Rubrik observasi keaktifan selama diskusi/praktik)\n3. Asesmen Sumatif (Tes tertulis pilihan ganda/esai dan penilaian rubrik hasil karya/laporan akhir).";
+                
+                showToast("Draf AI berhasil dimuat. Silakan periksa kembali!");
+            }, 800);
+        }
+
+        // Mengumpulkan Semua Data dan Membangun Dokumen HTML
+        function generateAll() {
+            // Validasi Field Wajib (Required)
+            const requiredFields = ['namaGuru', 'namaSekolah', 'kelas', 'tapel', 'mapel', 'materi', 'alokasi'];
+            let isValid = true;
+            for (let id of requiredFields) {
+                if(!document.getElementById(id).value.trim()) {
+                    isValid = false;
+                    document.getElementById(id).focus();
+                    break;
+                }
+            }
+
+            if(!isValid) {
+                showToast("Mohon lengkapi kolom yang wajib diisi (*)");
+                return;
+            }
+
+            // Ekstraksi State Aplikasi
+            appData = {
+                guru: document.getElementById('namaGuru').value,
+                nip: document.getElementById('nip').value || '.........................',
+                sekolah: document.getElementById('namaSekolah').value,
+                npsn: document.getElementById('npsn').value || '.........................',
+                nipKepsek: document.getElementById('nipKepsek').value || '.........................',
+                mapel: document.getElementById('mapel').value,
+                fase: document.getElementById('fase').value,
+                kelas: document.getElementById('kelas').value,
+                semester: document.getElementById('semester').value,
+                tapel: document.getElementById('tapel').value,
+                kurikulum: document.getElementById('kurikulum').value,
+                alokasi: document.getElementById('alokasi').value,
+                pertemuan: document.getElementById('pertemuan').value,
+                materi: document.getElementById('materi').value,
+                tempat: document.getElementById('tempatPembuatan').value || '......................',
+                tanggal: document.getElementById('tanggalPembuatan').value || '...................... 202...',
+                
+                // Data AI
+                cp: document.getElementById('ai-cp').value,
+                tp: document.getElementById('ai-tp').value.replace(/\n/g, '<br>'),
+                profil: document.getElementById('ai-profil').value,
+                model: document.getElementById('modelPembelajaran').value,
+                metode: document.getElementById('ai-metode').value,
+                media: document.getElementById('ai-media').value,
+                asesmen: document.getElementById('ai-asesmen').value.replace(/\n/g, '<br>'),
+            };
+
+            // Builder Eksekusi: Suntikkan ke DOM
+            document.getElementById('content-modul').innerHTML = buildModulAjar(appData);
+            document.getElementById('content-lkpd').innerHTML = buildLKPD(appData);
+            document.getElementById('content-silabus').innerHTML = buildSilabus(appData);
+            document.getElementById('content-prota').innerHTML = buildProta(appData);
+            document.getElementById('content-promes').innerHTML = buildPromes(appData);
+
+            // Integrasi Latar Belakang ke Google Sheet (Bila Dijalankan dari Apps Script)
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function(res) { console.log('Log Success: ', res); })
+                    .withFailureHandler(function(err) { console.error('Log Error: ', err); })
+                    .saveHistoryToSheet(appData);
+            }
+
+            showToast("Sukses! Semua perangkat telah digenerate.");
+            switchTab('dashboard'); // Arahkan ke menu hasil
+        }
+
+        /* 
+          Template HTML Konstruktor.
+          Sengaja menggunakan inline styles padat (table, border) agar 
+          hasil convert ke Word / PDF tetap mempertahankan garis dan formatnya!
+        */
+
+        function buildModulAjar(d) {
+            return `
+                <div style="text-align: center; font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 15px;">
+                    MODUL AJAR / RENCANA PELAKSANAAN PEMBELAJARAN<br>
+                    ${d.kurikulum.toUpperCase()}
+                </div>
+                
+                <h3 style="font-weight: bold; border-bottom: 2px solid black; margin-bottom: 10px;">A. INFORMASI UMUM</h3>
+                <table style="width: 100%; border-collapse: collapse; border: none; margin-bottom: 15px;">
+                    <tr><td style="width: 30%; border: none; padding: 4px;">Nama Penyusun</td><td style="width: 2%; border: none;">:</td><td style="border: none;"><b>${d.guru}</b></td></tr>
+                    <tr><td style="border: none; padding: 4px;">Institusi</td><td style="border: none;">:</td><td style="border: none;">${d.sekolah}</td></tr>
+                    <tr><td style="border: none; padding: 4px;">Mata Pelajaran</td><td style="border: none;">:</td><td style="border: none;">${d.mapel}</td></tr>
+                    <tr><td style="border: none; padding: 4px;">Fase / Kelas / Semester</td><td style="border: none;">:</td><td style="border: none;">${d.fase} / ${d.kelas} / ${d.semester}</td></tr>
+                    <tr><td style="border: none; padding: 4px;">Materi Pokok</td><td style="border: none;">:</td><td style="border: none;"><b>${d.materi}</b></td></tr>
+                    <tr><td style="border: none; padding: 4px;">Alokasi Waktu</td><td style="border: none;">:</td><td style="border: none;">${d.alokasi} (${d.pertemuan} Pertemuan)</td></tr>
+                    <tr><td style="border: none; padding: 4px;">Tahun Pelajaran</td><td style="border: none;">:</td><td style="border: none;">${d.tapel}</td></tr>
+                </table>
+
+                <p style="margin-bottom: 5px;"><b>Kompetensi Awal:</b> Peserta didik secara umum telah memiliki pengetahuan dasar mengenai lingkungan sekitar yang berkaitan dengan materi sebelum mendalami ${d.materi}.</p>
+                <p style="margin-bottom: 5px;"><b>Profil Pelajar:</b> ${d.profil}</p>
+                <p style="margin-bottom: 5px;"><b>Sarana dan Prasarana:</b> ${d.media}</p>
+                <p style="margin-bottom: 5px;"><b>Target Peserta Didik:</b> Peserta didik reguler/tipikal.</p>
+                <p style="margin-bottom: 5px;"><b>Model Pembelajaran:</b> ${d.model}</p>
+                <p style="margin-bottom: 15px;"><b>Metode Pembelajaran:</b> ${d.metode}</p>
+
+                <h3 style="font-weight: bold; border-bottom: 2px solid black; margin-bottom: 10px;">B. KOMPONEN INTI</h3>
+                <p style="margin-bottom: 5px;"><b>1. Capaian Pembelajaran (CP) / KD</b><br>${d.cp}</p>
+                <p style="margin-bottom: 5px;"><b>2. Tujuan Pembelajaran (TP)</b><br>${d.tp}</p>
+                <p style="margin-bottom: 5px;"><b>3. Pemahaman Bermakna</b><br>Mempelajari materi ${d.materi} akan membantu peserta didik dalam memahami fenomena alam/sosial dan memecahkan permasalahan kontekstual yang ditemui dalam kehidupan sehari-hari.</p>
+                <p style="margin-bottom: 15px;"><b>4. Pertanyaan Pemantik</b><br>Pernahkah kalian menemui fenomena terkait ${d.materi}? Menurut pendapat kalian, bagaimana hal tersebut dapat terjadi?</p>
+                
+                <p style="font-weight: bold; margin-bottom: 5px;">5. Kegiatan Pembelajaran (Pertemuan 1)</p>
+                <p style="margin-bottom: 5px;"><b>Kegiatan Pendahuluan (15 Menit)</b></p>
+                <ul style="margin-left: 20px; margin-bottom: 10px;">
+                    <li>Guru mengkondisikan kelas, membuka dengan salam dan doa.</li>
+                    <li>Guru mengecek kehadiran dan kesiapan psikis peserta didik.</li>
+                    <li>Guru memberikan apersepsi (mengaitkan materi lampau dengan ${d.materi}).</li>
+                    <li>Guru menyampaikan Tujuan Pembelajaran dan rencana kegiatan hari ini.</li>
+                </ul>
+                
+                <p style="margin-bottom: 5px;"><b>Kegiatan Inti (Sesuai Sintaks ${d.model})</b></p>
+                <ul style="margin-left: 20px; margin-bottom: 10px;">
+                    <li><b>Orientasi/Stimulasi:</b> Peserta didik mengamati pemaparan, video, atau bahan bacaan terkait ${d.materi} (Literasi).</li>
+                    <li><b>Organisasi:</b> Peserta didik dibagi ke dalam kelompok-kelompok kecil secara heterogen (Kolaborasi).</li>
+                    <li><b>Penyelidikan/Eksplorasi:</b> Peserta didik berdiskusi dan mengumpulkan informasi menggunakan sarana dan prasarana yang ada untuk menyelesaikan masalah (Berpikir Kritis).</li>
+                    <li><b>Penyajian Hasil:</b> Perwakilan kelompok mempresentasikan hasil diskusi atau karya di depan kelas (Komunikasi).</li>
+                    <li><b>Evaluasi/Verifikasi:</b> Kelompok lain menanggapi. Guru memberikan penguatan materi dan meluruskan apabila terdapat miskonsepsi.</li>
+                </ul>
+
+                <p style="margin-bottom: 5px;"><b>Kegiatan Penutup (15 Menit)</b></p>
+                <ul style="margin-left: 20px; margin-bottom: 15px;">
+                    <li>Guru bersama peserta didik membuat kesimpulan akhir pembelajaran.</li>
+                    <li>Melakukan refleksi: menanyakan perasaan siswa dan kendala yang dihadapi.</li>
+                    <li>Guru menyampaikan agenda atau rencana materi pada pertemuan berikutnya.</li>
+                    <li>Menutup dengan doa dan salam.</li>
+                </ul>
+
+                <p style="font-weight: bold; margin-bottom: 5px;">6. Asesmen Pembelajaran</p>
+                <p style="margin-bottom: 15px;">${d.asesmen}</p>
+
+                <h3 style="font-weight: bold; border-bottom: 2px solid black; margin-bottom: 10px;">C. LAMPIRAN</h3>
+                <ul style="margin-left: 20px; margin-bottom: 30px;">
+                    <li>Lembar Kerja Peserta Didik (LKPD)</li>
+                    <li>Bahan Bacaan Guru dan Peserta Didik (Materi Ringkas)</li>
+                    <li>Glosarium (Daftar istilah penting)</li>
+                    <li>Daftar Pustaka</li>
+                </ul>
+
+                <table style="width: 100%; border: none; text-align: center; margin-top: 40px;">
+                    <tr style="border: none;">
+                        <td style="border: none; width: 50%;">
+                            Mengetahui,<br>Kepala Sekolah<br><br><br><br><br>
+                            <b><u>${d.npsn.length > 5 ? d.npsn : '.......................................'}</u></b><br>
+                            NIP. ${d.nipKepsek}
+                        </td>
+                        <td style="border: none; width: 50%;">
+                            ${d.tempat}, ${d.tanggal}<br>Guru Mata Pelajaran<br><br><br><br><br>
+                            <b><u>${d.guru}</u></b><br>
+                            NIP. ${d.nip}
+                        </td>
+                    </tr>
+                </table>
+            `;
+        }
+
+        function buildLKPD(d) {
+            return `
+                <div style="text-align: center; font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 15px;">
+                    LEMBAR KERJA PESERTA DIDIK (LKPD)
+                </div>
+                <div style="text-align: center; font-weight: bold; font-size: 12pt; margin-bottom: 20px;">
+                    TOPIK: ${d.materi.toUpperCase()}
+                </div>
+                
+                <table style="border-collapse: collapse; border: 2px solid black; width: 100%; margin-bottom: 20px;">
+                    <tr>
+                        <td style="border: 1px solid black; padding: 8px; width: 50%;">
+                            <b>Mata Pelajaran:</b> ${d.mapel}<br>
+                            <b>Fase/Kelas:</b> ${d.fase} / ${d.kelas}<br>
+                            <b>Semester:</b> ${d.semester}
+                        </td>
+                        <td style="border: 1px solid black; padding: 8px; width: 50%;">
+                            <b>Nama Kelompok:</b> .......................................<br>
+                            <b>Anggota:</b><br>
+                            1. ............................. 3. .............................<br>
+                            2. ............................. 4. .............................
+                        </td>
+                    </tr>
+                </table>
+
+                <h3 style="font-weight: bold; margin-bottom: 5px;">A. Tujuan Pembelajaran</h3>
+                <p style="margin-bottom: 15px;">${d.tp}</p>
+
+                <h3 style="font-weight: bold; margin-bottom: 5px;">B. Petunjuk Belajar</h3>
+                <ol style="margin-left: 20px; margin-bottom: 15px;">
+                    <li>Berdoalah terlebih dahulu sebelum memulai pengerjaan.</li>
+                    <li>Bacalah instruksi pada setiap langkah kerja dengan saksama.</li>
+                    <li>Lakukan diskusi aktif bersama teman satu kelompok.</li>
+                    <li>Tuliskan hasil diskusi atau temuan kalian pada kolom yang telah disediakan.</li>
+                    <li>Jika ada instruksi yang kurang dipahami, tanyakan kepada guru.</li>
+                </ol>
+
+                <h3 style="font-weight: bold; margin-bottom: 5px;">C. Aktivitas Pengamatan / Penugasan</h3>
+                <p style="margin-bottom: 10px;">Berdasarkan pemaparan materi tentang <b>${d.materi}</b>, analisislah permasalahan di bawah ini bersama kelompokmu!</p>
+                
+                <p style="font-weight: bold; margin-bottom: 5px;">Tugas 1: Identifikasi dan Analisis</p>
+                <p style="margin-bottom: 5px;">Jelaskan komponen utama penyusun ${d.materi} serta bagaimana keterkaitan antarkomponen tersebut?</p>
+                <div style="height: 150px; border: 1px solid black; margin-bottom: 20px;"></div>
+                
+                <p style="font-weight: bold; margin-bottom: 5px;">Tugas 2: Pemecahan Masalah (Problem Solving)</p>
+                <p style="margin-bottom: 5px;">Jika terjadi suatu gangguan/perubahan pada sistem/konsep ${d.materi}, apa dampaknya secara luas dan berikan solusi inovatif yang dapat kelompok kalian tawarkan!</p>
+                <div style="height: 150px; border: 1px solid black; margin-bottom: 20px;"></div>
+
+                <h3 style="font-weight: bold; margin-bottom: 5px;">D. Kesimpulan</h3>
+                <p style="margin-bottom: 5px;">Tuliskan kesimpulan akhir dari pembelajaran hari ini!</p>
+                <div style="height: 100px; border: 1px solid black; margin-bottom: 20px;"></div>
+            `;
+        }
+
+        function buildSilabus(d) {
+            return `
+                <div style="text-align: center; font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 10px;">
+                    ALUR TUJUAN PEMBELAJARAN (ATP) / SILABUS
+                </div>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    Satuan Pendidikan: <b>${d.sekolah}</b> | Mata Pelajaran: <b>${d.mapel}</b><br>
+                    Fase/Kelas: <b>${d.fase}/${d.kelas}</b> | Tahun Pelajaran: <b>${d.tapel}</b>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; border: 1px solid black; font-size: 11pt;">
+                    <thead>
+                        <tr style="background-color: #e2e8f0;">
+                            <th style="border: 1px solid black; padding: 6px; width: 5%;">No</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 18%;">Capaian Pembelajaran (CP)</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 22%;">Tujuan Pembelajaran (TP)</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 15%;">Materi Pokok</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 15%;">Profil Pelajar / Dimensi</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 18%;">Penilaian / Asesmen</th>
+                            <th style="border: 1px solid black; padding: 6px; width: 7%;">Waktu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 6px; text-align: center;">1</td>
+                            <td style="border: 1px solid black; padding: 6px;">${d.cp}</td>
+                            <td style="border: 1px solid black; padding: 6px;">${d.tp}</td>
+                            <td style="border: 1px solid black; padding: 6px;"><b>${d.materi}</b></td>
+                            <td style="border: 1px solid black; padding: 6px;">${d.profil}</td>
+                            <td style="border: 1px solid black; padding: 6px;">
+                                <b>Teknik:</b><br>${d.asesmen}
+                            </td>
+                            <td style="border: 1px solid black; padding: 6px; text-align: center;">${d.alokasi}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 6px; text-align: center;">2</td>
+                            <td colspan="6" style="border: 1px solid black; padding: 15px; text-align: center; color: gray; font-style: italic;">(Silakan kembangkan alur materi berikutnya menyesuaikan CP dan Fase)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                 <br><br>
+                <table style="width: 100%; border: none; text-align: center; margin-top: 20px; page-break-inside: avoid;">
+                    <tr style="border: none;">
+                        <td style="border: none; width: 50%;">
+                            Mengetahui,<br>Kepala Sekolah<br><br><br><br>
+                            <b><u>${d.npsn.length > 5 ? d.npsn : '.......................................'}</u></b><br>
+                            NIP. ${d.nipKepsek}
+                        </td>
+                        <td style="border: none; width: 50%;">
+                            ${d.tempat}, ${d.tanggal}<br>Guru Mata Pelajaran<br><br><br><br>
+                            <b><u>${d.guru}</u></b><br>
+                            NIP. ${d.nip}
+                        </td>
+                    </tr>
+                </table>
+            `;
+        }
+
+        function buildProta(d) {
+            return `
+                <div style="text-align: center; font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 10px;">
+                    PROGRAM TAHUNAN (PROTA)
+                </div>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    Mata Pelajaran: <b>${d.mapel}</b> | Sekolah: <b>${d.sekolah}</b><br>
+                    Fase/Kelas: <b>${d.fase}/${d.kelas}</b> | Tahun Pelajaran: <b>${d.tapel}</b>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; border: 1px solid black;">
+                    <thead>
+                        <tr style="background-color: #e2e8f0;">
+                            <th style="border: 1px solid black; padding: 8px; width: 10%;">Semester</th>
+                            <th style="border: 1px solid black; padding: 8px; width: 10%;">No</th>
+                            <th style="border: 1px solid black; padding: 8px; width: 60%;">Alur Tujuan / Materi Pokok Pembelajaran</th>
+                            <th style="border: 1px solid black; padding: 8px; width: 20%;">Alokasi Waktu (JP)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="4" style="border: 1px solid black; padding: 8px; text-align: center; font-weight: bold;">1<br>(Ganjil)</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">1</td>
+                            <td style="border: 1px solid black; padding: 8px;"><b>${d.materi}</b></td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">${d.alokasi}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">2</td>
+                            <td style="border: 1px solid black; padding: 8px; color: gray; font-style: italic;">Materi Selanjutnya (Disesuaikan oleh Guru)</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">... JP</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">3</td>
+                            <td style="border: 1px solid black; padding: 8px; font-weight: bold;">Asesmen Sumatif Tengah Semester (ASTS)</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">... JP</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">4</td>
+                            <td style="border: 1px solid black; padding: 8px; font-weight: bold;">Asesmen Sumatif Akhir Semester (ASAS)</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">... JP</td>
+                        </tr>
+                        <tr style="background-color: #f8fafc;">
+                            <td colspan="3" style="border: 1px solid black; padding: 8px; text-align: right; font-weight: bold;">Total Jam Pelajaran Semester 1</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center; font-weight: bold;">... JP</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="3" style="border: 1px solid black; padding: 8px; text-align: center; font-weight: bold;">2<br>(Genap)</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">5</td>
+                            <td style="border: 1px solid black; padding: 8px; color: gray; font-style: italic;">Materi Genap 1</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">... JP</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">...</td>
+                            <td style="border: 1px solid black; padding: 8px; color: gray; font-style: italic;">...</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center;">... JP</td>
+                        </tr>
+                         <tr style="background-color: #f8fafc;">
+                            <td colspan="3" style="border: 1px solid black; padding: 8px; text-align: right; font-weight: bold;">Total Jam Pelajaran Semester 2</td>
+                            <td style="border: 1px solid black; padding: 8px; text-align: center; font-weight: bold;">... JP</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function buildPromes(d) {
+            // Pembuat Kolom Bulan dan Minggu secara dinamis
+            let thBulan = "";
+            let tdBulan = "";
+            let tdBulanArsir = "";
+            const isGanjil = d.semester.toLowerCase().includes("ganjil") || d.semester === "1";
+            const daftarBulan = isGanjil ? ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] : ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
+            
+            daftarBulan.forEach(bln => {
+                thBulan += `<th colspan="4" style="border: 1px solid black; font-size: 10pt; text-align: center;">${bln}</th>`;
+                tdBulan += `<td style="border: 1px solid black; min-width: 15px;"></td><td style="border: 1px solid black; min-width: 15px;"></td><td style="border: 1px solid black; min-width: 15px;"></td><td style="border: 1px solid black; min-width: 15px;"></td>`;
+                tdBulanArsir += `<td style="border: 1px solid black; background-color: #cbd5e1; min-width: 15px;"></td><td style="border: 1px solid black; background-color: #cbd5e1; min-width: 15px;"></td><td style="border: 1px solid black; background-color: #cbd5e1; min-width: 15px;"></td><td style="border: 1px solid black; background-color: #cbd5e1; min-width: 15px;"></td>`;
+            });
+
+            let thMinggu = "";
+            for(let i=0; i<6; i++) {
+                thMinggu += `<th style="border: 1px solid black; font-size: 9pt; text-align: center; font-weight: normal;">1</th><th style="border: 1px solid black; font-size: 9pt; text-align: center; font-weight: normal;">2</th><th style="border: 1px solid black; font-size: 9pt; text-align: center; font-weight: normal;">3</th><th style="border: 1px solid black; font-size: 9pt; text-align: center; font-weight: normal;">4</th>`;
+            }
+
+            return `
+                <div style="text-align: center; font-weight: bold; font-size: 14pt; text-transform: uppercase; margin-bottom: 10px;">
+                    PROGRAM SEMESTER (PROMES)
+                </div>
+                <div style="text-align: center; margin-bottom: 15px; font-size: 11pt;">
+                    Mata Pelajaran: <b>${d.mapel}</b> | Fase/Kelas: <b>${d.fase}/${d.kelas}</b><br>
+                    Semester: <b>${d.semester}</b> | Tahun Pelajaran: <b>${d.tapel}</b>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; border: 1px solid black; font-size: 10pt;">
+                    <thead>
+                        <tr style="background-color: #e2e8f0;">
+                            <th rowspan="2" style="border: 1px solid black; padding: 5px; width: 25%;">Materi/Topik Utama</th>
+                            <th rowspan="2" style="border: 1px solid black; padding: 5px; width: 5%;">Alokasi Waktu</th>
+                            ${thBulan}
+                            <th rowspan="2" style="border: 1px solid black; padding: 5px; width: 10%;">Keterangan</th>
+                        </tr>
+                        <tr style="background-color: #e2e8f0;">
+                            ${thMinggu}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 5px;"><b>${d.materi}</b></td>
+                            <td style="border: 1px solid black; padding: 5px; text-align: center;">${d.alokasi}</td>
+                            ${tdBulanArsir.replace('<td style="border: 1px solid black; background-color: #cbd5e1; min-width: 15px;"></td>', '<td style="border: 1px solid black; background-color: #3b82f6; min-width: 15px;"></td>')} <!-- Visualisasi dummy minggu berjalan -->
+                            <td style="border: 1px solid black; padding: 5px; text-align: center;">Minggu ke-1</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 5px; color: gray; font-style: italic;">Topik Lanjutan...</td>
+                            <td style="border: 1px solid black; padding: 5px; text-align: center;">... JP</td>
+                            ${tdBulan}
+                            <td style="border: 1px solid black; padding: 5px;"></td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid black; padding: 5px; font-weight: bold;">Penilaian Harian / Sumatif</td>
+                            <td style="border: 1px solid black; padding: 5px; text-align: center;">2 JP</td>
+                            ${tdBulan}
+                            <td style="border: 1px solid black; padding: 5px;"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p style="margin-top: 10px; font-size: 9pt; font-style: italic;">
+                    * Petunjuk: Area yang diarsir/berwarna menunjukkan minggu efektif pelaksanaan pembelajaran dan penilaian.<br>
+                    * Format tabel ini merupakan desain standar yang dapat disesuaikan kembali di Microsoft Word.
+                </p>
+            `;
+        }
+
+        // Fungsi Download Format Word (.doc / MHT format wrapper)
+        function downloadWord(docType) {
+            const el = document.getElementById('content-' + docType);
+            if(el.innerText.includes('Data kosong')) {
+                showToast("Buat dokumen terlebih dahulu sebelum mengunduh!");
+                return;
+            }
+            
+            showToast("Menyiapkan dokumen Word... Silakan tunggu.");
+            
+            // Header MHT untuk memaksa Ms. Word memproses HTML dengan benar
+            const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head><meta charset='utf-8'><title>Dokumen SIGURU AI</title>
+            <style>
+                body { font-family: 'Times New Roman', serif; }
+                table { border-collapse: collapse; width: 100%; }
+                /* Untuk orientasi landscape pada Silabus/Promes */
+                @page Section1 {
+                    size: ${(docType === 'silabus' || docType === 'promes') ? '29.7cm 21cm' : '21cm 29.7cm'};
+                    margin: 2cm;
+                }
+                div.Section1 { page: Section1; }
+            </style>
+            </head><body><div class="Section1">`;
+            const footer = "</div></body></html>";
+            
+            const sourceHTML = header + el.innerHTML + footer;
+            
+            // Konversi ke Blob Word
+            const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            
+            const downloadLink = document.createElement("a");
+            downloadLink.href = url;
+            // Penamaan File dinamis
+            let namaFile = `SIGURU_${docType.toUpperCase()}_${appData.kelas || 'Blank'}_${appData.materi ? appData.materi.substring(0, 15) : 'Doc'}.doc`;
+            downloadLink.download = namaFile.replace(/[^a-zA-Z0-9_\-\.]/g, '_'); // Sanitasi nama file
+            
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        // Fungsi Download Format PDF (Menggunakan html2pdf.js client-side)
+        function downloadPDF(docType) {
+             const el = document.getElementById('content-' + docType);
+            if(el.innerText.includes('Data kosong')) {
+                showToast("Buat dokumen terlebih dahulu sebelum mengunduh!");
+                return;
+            }
+
+            showToast("Memproses konversi ke PDF. Mohon tunggu...");
+            
+            let isLandscape = (docType === 'silabus' || docType === 'promes');
+            let namaFile = `SIGURU_${docType.toUpperCase()}_${appData.kelas || 'Blank'}_${appData.materi ? appData.materi.substring(0, 15) : 'Doc'}.pdf`;
+            namaFile = namaFile.replace(/[^a-zA-Z0-9_\-\.]/g, '_'); // Sanitasi string
+
+            const opt = {
+                margin:       [15, 15, 15, 15], // Margin dalam milimeter [top, left, bottom, right]
+                filename:     namaFile,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true }, // Resolusi HD
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: isLandscape ? 'landscape' : 'portrait' }
+            };
+
+            // Proses rendering PDF
+            html2pdf().set(opt).from(el).save().then(() => {
+                showToast("PDF Berhasil Diunduh!");
+            }).catch(err => {
+                console.error(err);
+                showToast("Terjadi kesalahan saat mengekspor PDF.");
+            });
+        }
+
+        // Mengubah Web App menjadi PWA (Progressive Web App) agar dapat diinstal di HP
+        function initPWA() {
+            const manifest = {
+                name: "SIGURU AI - Generator Perangkat Pembelajaran",
+                short_name: "SIGURU AI",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#f8fafc",
+                theme_color: "#4f46e5",
+                description: "Generator perangkat administrasi otomatis untuk mempermudah Guru.",
+                icons: [
+                    {
+                        src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f46e5'/><text x='50' y='65' font-size='50' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'>S</text></svg>",
+                        sizes: "192x192",
+                        type: "image/svg+xml"
+                    },
+                    {
+                        src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f46e5'/><text x='50' y='65' font-size='50' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'>S</text></svg>",
+                        sizes: "512x512",
+                        type: "image/svg+xml"
+                    }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            
+            const linkManifest = document.createElement('link');
+            linkManifest.rel = 'manifest';
+            linkManifest.href = manifestUrl;
+            document.head.appendChild(linkManifest);
+
+            const swCode = `
+                const CACHE_NAME = 'siguru-v2';
+                self.addEventListener('install', e => {
+                    self.skipWaiting();
+                });
+                self.addEventListener('fetch', e => {
+                    // Minimal bypass fetch logic untuk PWA requirements
+                });
+            `;
+            const swBlob = new Blob([swCode], {type: 'text/javascript'});
+            const swUrl = URL.createObjectURL(swBlob);
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register(swUrl)
+                .catch(err => console.log('Service Worker tidak aktif di lingkungan ini (aman diabaikan)'));
+            }
+        }
+    </script>
+</body>
+</html>
